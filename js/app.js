@@ -520,14 +520,14 @@ function renderFollowupSettings(){
     cb.closest('.fu-group-option')?.classList.toggle('off',!cb.checked);
     const ok=await saveFollowupSettings();
     if(!ok) alert('Could not save automatic follow-up settings.');
-    else { await autoLogSundayAbsences(); renderFollowup(); }
+    else { if(cb.checked) await autoLogSundayAbsences(true); renderFollowup(); }
   }));
   toggle.onchange=async()=>{
     state.followupSettings.enabled=toggle.checked;
     if(wrap) wrap.style.opacity=toggle.checked?'1':'.55';
     const ok=await saveFollowupSettings();
     if(!ok){ alert('Could not save automatic follow-up settings.'); return; }
-    if(toggle.checked) await autoLogSundayAbsences();
+    if(toggle.checked) await autoLogSundayAbsences(true);
     renderFollowup();
   };
 }
@@ -552,11 +552,12 @@ async function markFollowupAttendance(memberId, dKey, viaCheckin){
 // Automatically create a follow-up record for regular members who were absent
 // from ALL Sunday services. This runs only after the Sunday services are over
 // (6:00 PM Sunday onward, or any time Monday-Saturday).
-async function autoLogSundayAbsences(){
-  if(state.followupSettings.enabled === false) return;
+async function autoLogSundayAbsences(manual){
+  const say = text => { if(manual) alert(text); };
+  if(state.followupSettings.enabled === false) return say('Automatic follow-up is turned off.');
   const now = new Date();
   const day = now.getDay();
-  if(day === 0 && now.getHours() < 18) return;
+  if(day === 0 && now.getHours() < 18) return say('Sunday absences are added from 6:00 PM on Sunday.');
 
   const sunday = new Date(now);
   if(day === 0) sunday.setDate(sunday.getDate() - 0);
@@ -564,11 +565,14 @@ async function autoLogSundayAbsences(){
   const sundayKey = dateKey(sunday);
   try{
     const cleared = await storageApi.get('followupClearedSunday');
-    if(cleared && sundayKey <= JSON.parse(cleared.value)) return;
-  }catch(e){ return; }
+    if(!manual && cleared && sundayKey <= JSON.parse(cleared.value)) return;
+    if(manual && cleared) await storageApi.remove('followupClearedSunday');
+  }catch(e){ return say('Could not check Supabase. Check your connection, then try again.'); }
   const attendance = await loadAttendance(sundayKey);
+  // No records at all usually means attendance was not taken, not that everyone was absent.
+  if(!attendance.length) return say('No attendance is recorded for Sunday ' + sundayKey + ', so no absences were added.');
   const present = new Set((attendance || []).map(r=>String(r.id)));
-  let changed = false;
+  let changed = false, added = 0;
 
   for(const m of state.members){
     // Automatic absence follow-up is for regular members in enabled groups.
@@ -593,9 +597,11 @@ async function autoLogSundayAbsences(){
     });
     state.contacts[m.id] = { lastAttended:r.lastAttended || null, entries };
     changed = true;
+    added++;
   }
 
-  if(changed) await saveFollowup();
+  if(changed && !await saveFollowup()) return say('Could not save the follow-ups. Please try again.');
+  say(added ? added + ' absence follow-up(s) added for Sunday ' + sundayKey + '.' : 'No new absences to add for Sunday ' + sundayKey + '.');
 }
 
 async function loadAttendance(dKey){
@@ -1966,7 +1972,7 @@ function fuSortFollowupList(list){
 async function refreshFollowupData(){
   const btn=document.getElementById('fuRefreshBtn');
   if(btn){btn.disabled=true;btn.textContent='Running…';}
-  try{await loadFollowup();await autoLogSundayAbsences();await loadFollowup();renderFollowup();showToast('Follow-up data refreshed.');}
+  try{await loadFollowup();await autoLogSundayAbsences(true);await loadFollowup();renderFollowup();}
   catch(e){alert('Could not refresh follow-up data: '+(e&&e.message?e.message:e));}
   finally{if(btn){btn.disabled=false;btn.textContent='↻ Run / Refresh';}}
 }

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>LCCB Church App</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#1d4589">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script id="faceApiScript" src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+<!-- LOGIN GATE -->
+<div id="authGate" class="auth-gate">
+  <div class="auth-card">
+    <img class="auth-logo" src="assets/logo-full.png" alt="Lighthouse Christian Community Bacoor" width="200">
+    <h1 class="visually-hidden">LCCB Church</h1>
+    <p class="auth-sub" id="authSub">Sign in to continue</p>
+
+    <!-- Sign in -->
+    <div id="authSignin">
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" autocomplete="username" placeholder="you@church.org">
+      </div>
+      <div class="field">
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button class="primary auth-btn" id="authSigninBtn">Sign In</button>
+      <button class="auth-link" id="authForgotLink" type="button">Forgot your password?</button>
+    </div>
+
+    <!-- Request reset email -->
+    <div id="authForgot" style="display:none;">
+      <div class="field">
+        <label for="authResetEmail">Email</label>
+        <input type="email" id="authResetEmail" autocomplete="username" placeholder="you@church.org">
+      </div>
+      <p class="auth-hint">We'll email you a link to set a new password.</p>
+      <button class="primary auth-btn" id="authSendResetBtn">Send Reset Link</button>
+      <button class="auth-link" id="authBackToSignin" type="button">Back to sign in</button>
+    </div>
+
+    <!-- Set a new password (after clicking the emailed link) -->
+    <div id="authRecovery" style="display:none;">
+      <div class="field">
+        <label for="authNewPassword">New password</label>
+        <input type="password" id="authNewPassword" autocomplete="new-password" placeholder="At least 8 characters">
+      </div>
+      <div class="field">
+        <label for="authNewPassword2">Confirm new password</label>
+        <input type="password" id="authNewPassword2" autocomplete="new-password" placeholder="Re-enter it">
+      </div>
+      <button class="primary auth-btn" id="authSetPasswordBtn">Set New Password</button>
+    </div>
+
+    <div id="authMsg"></div>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none;">
+  <header class="top">
+    <h1><img class="header-logo" src="assets/logo-mark.png" alt="Lighthouse Christian Community Bacoor" width="56" height="56"></h1>
+    <div class="date" id="headerDate"></div>
+    
+  </header>
+
+  <button class="ghost side-signout" id="signOutBtn" type="button">Sign out</button>
+  <nav class="tabs">
+    <button data-tab="dashboard">Dashboard</button>
+    <button data-tab="checkin" class="active">Check-In</button>
+    <button data-tab="followup">Follow-up<span class="tabcount" id="followupTabCount"></span></button>
+    <button data-tab="members">Members</button>
+    <button data-tab="reports">Reports</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+
+  <!-- CHECK-IN -->
+  <section class="panel" id="panel-dashboard">
+    <h2 class="section-title">Dashboard</h2>
+    <p class="x-note" id="dashNote" aria-live="polite"></p>
+    <div class="dash-grid" id="dashCards"></div>
+  </section>
+
+  <section class="panel active" id="panel-checkin">
+    <div class="service-row">
+      <span class="service-label">Service:</span>
+      <select id="checkinService">
+        <option value="8:45 AM">8:45 AM</option>
+        <option value="10:30 AM">10:30 AM</option>
+        <option value="4:00 PM">4:00 PM</option>
+      </select>
+      <span class="service-label" style="margin-left:18px;">Camera:</span>
+      <select id="checkinCameraSelect" style="min-width:220px;"></select>
+      <button type="button" class="ghost" id="refreshCamerasBtn" style="padding:7px 12px;font-size:12.5px;">Refresh</button>
+      <span class="service-label" style="margin-left:6px;">Resolution:</span>
+      <select id="checkinResSelect">
+        <option value="4k">4K (dedicated 4K webcam, best range)</option>
+        <option value="1080p">1080p (best range, most demanding)</option>
+        <option value="720p">720p (try if a higher setting hangs/freezes)</option>
+        <option value="native">Native / no constraint (fixes green screen)</option>
+      </select>
+      <span id="checkinZoomRow" style="display:none;align-items:center;gap:8px;">
+        <span class="service-label">Zoom:</span>
+        <input type="range" id="checkinZoomSlider" style="width:140px;" />
+        <span id="checkinZoomVal" style="font-size:12.5px;color:var(--ink-light);min-width:28px;"></span>
+      </span>
+    </div>
+    <div class="checkin-grid">
+      <div>
+        <div class="cam-frame">
+          <video id="checkinVideo" autoplay muted playsinline></video>
+          <canvas id="checkinOverlay" class="face-overlay"></canvas>
+          <div class="toast" id="checkinToast"></div>
+          <div class="cam-status">
+            <span><span class="dot off" id="checkinDot"></span><span id="checkinStatusText">Starting camera…</span></span>
+            <span id="memberCountText"></span>
+          </div>
+        </div>
+      </div>
+      <div class="today-panel">
+        <h2>Today's Attendance</h2>
+        <div class="count" id="todayCount">0 checked in</div>
+        <ul class="today-list" id="todayList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOLLOW-UP -->
+  <section class="panel" id="panel-followup">
+    <div class="fu-head">
+      <h2 class="section-title" style="margin:0;">Follow-up</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="ghost" id="fuClearBtn" type="button">Clear list</button>
+        <button class="ghost" id="fuRefreshBtn" type="button">↻ Run / Refresh</button>
+        <button class="primary" id="fuNewBtn" type="button">+ New follow-up</button>
+      </div>
+    </div>
+    <div class="fu-controls">
+      <div class="field" style="margin:0;min-width:190px;">
+        <label for="fuSortSelect">Sort by</label>
+        <select id="fuSortSelect">
+          <option value="status">Status</option>
+          <option value="responsibility">Responsibility</option>
+          <option value="group">Group</option>
+          <option value="name">Name</option>
+          <option value="lastFollowup">Last follow-up</option>
+          <option value="lastAttended">Last attended</option>
+        </select>
+      </div>
+      <div class="field" style="margin:0;min-width:150px;">
+        <label for="fuSortDir">Order</label>
+        <select id="fuSortDir">
+          <option value="asc">A–Z / oldest</option>
+          <option value="desc">Z–A / newest</option>
+        </select>
+      </div>
+    </div>
+    <div class="fu-strip" id="fuStrip"></div>
+    <div id="fuBody"></div>
+  </section>
+
+  <!-- ENROLL -->
+  <section class="subpanel" id="panel-enroll">
+    <h2 class="section-title">Enroll a Member</h2>
+    <div class="enroll-grid">
+      <div>
+        <div class="cam-frame" style="aspect-ratio:1/1;">
+          <video id="enrollVideo" autoplay muted playsinline></video>
+        </div>
+        <div class="capture-row">
+          <button class="primary" id="captureBtn" disabled>Loading recognition…</button>
+          <button class="ghost" id="uploadPhotoBtn" type="button">Upload photo instead</button>
+          <button class="ghost" id="retakeBtn" style="display:none;">Retake / change photo</button>
+          <input type="file" id="enrollPhotoInput" accept="image/*" style="display:none;">
+        </div>
+        <div class="field-note" style="margin-top:8px;">No camera? Choose a clear, front-facing photo with one visible face.</div>
+        <div id="enrollMsg"></div>
+      </div>
+      <div>
+        <img id="previewThumb" class="preview-thumb" style="display:none;" />
+        <div class="field">
+          <label for="nameInput">Full name</label>
+          <input type="text" id="nameInput" placeholder="e.g. Maria Santos" list="rosterNames" autocomplete="off" />
+          <datalist id="rosterNames"></datalist>
+
+        </div>
+        <div class="field">
+          <label for="contactInput">Contact Number</label>
+          <input type="tel" id="contactInput" placeholder="e.g. 0917 123 4567" />
+        </div>
+        <div class="field">
+          <label for="addressInput">Address</label>
+          <input type="text" id="addressInput" placeholder="e.g. Bacoor, Cavite" />
+        </div>
+        <div class="field">
+          <label for="invitedByInput">Invited By</label>
+          <input type="text" id="invitedByInput" placeholder="Name of person who invited them" />
+        </div>
+        <div class="field">
+          <label for="ageGroupInput">Age Group</label>
+          <select id="ageGroupInput">
+            <option value="Kids">Kids</option>
+            <option value="Youth">Youth</option>
+            <option value="Yamo">Yamo</option>
+            <option value="Men">Men</option>
+            <option value="Ladies">Ladies</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Regular attendee? (choose No for a newcomer)</label>
+          <div class="radio-group">
+            <label><input type="radio" name="regular" value="Yes" checked /> Yes</label>
+            <label><input type="radio" name="regular" value="No" /> No</label>
+          </div>
+        </div>
+      <button class="primary" id="saveMemberBtn">Save Member</button>
+        <div class="field-note" style="margin-top:8px;">A face is optional. You can register someone now and add their face later from Edit in the Directory.</div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- BULK ENROLLMENT -->
+  <section class="subpanel" id="panel-bulk">
+    <h2 class="section-title">Bulk Enrollment</h2>
+
+    <div class="bulk-drop" id="bulkDropZone">
+      <h3>Enroll members from photos</h3>
+      <p>
+        Select multiple member photos at once. The <strong>file name becomes the member's full name</strong>.
+        For best results, use one person per photo and clear, front-facing photos.
+      </p>
+      <input type="file" id="bulkPhotoInput" accept="image/*" multiple style="display:none;">
+      <button class="primary" id="chooseBulkPhotosBtn">Choose Member Photos</button>
+      <div id="bulkFileCount" class="bulk-summary">No photos selected.</div>
+    </div>
+
+    <div class="bulk-options">
+      <div class="field">
+        <label for="bulkAgeGroup">Default Age Group</label>
+        <select id="bulkAgeGroup">
+          <option value="Kids">Kids</option>
+          <option value="Youth">Youth</option>
+          <option value="Yamo">Yamo</option>
+          <option value="Men">Men</option>
+          <option value="Ladies">Ladies</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="bulkRegular">Regular</label>
+        <select id="bulkRegular">
+          <option value="Yes">Yes</option>
+          <option value="No">No</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="bulkInvitedBy">Default Invited By</label>
+        <input type="text" id="bulkInvitedBy" placeholder="Optional">
+      </div>
+    </div>
+
+    <div class="bulk-actions">
+      <button class="primary" id="startBulkBtn" disabled>Start Bulk Enrollment</button>
+      <button class="ghost" id="clearBulkBtn">Clear Selected Photos</button>
+    </div>
+
+    <div class="bulk-progress-wrap" id="bulkProgressWrap">
+      <div class="bulk-progress"><div id="bulkProgressBar"></div></div>
+      <div class="bulk-summary" id="bulkProgressText">Preparing…</div>
+    </div>
+
+    <div class="bulk-results" id="bulkResultsWrap" style="display:none;">
+      <table>
+        <thead><tr><th></th><th>Photo</th><th>Name</th><th>Status</th><th>Details</th></tr></thead>
+        <tbody id="bulkResultsBody"></tbody>
+      </table>
+    </div>
+
+    <div id="bulkMsg"></div>
+  </section>
+
+  <!-- MEMBERS -->
+  <section class="panel" id="panel-members">
+    <h2 class="section-title">Members</h2>
+    <div class="subtabs">
+      <button data-subtab="directory" class="active">Directory</button>
+      <button data-subtab="enroll">Enroll a Face</button>
+      <button data-subtab="bulk">Bulk Enrollment</button>
+    </div>
+    <div class="subpanel active" id="panel-directory">
+    <div class="search-row" style="max-width:none;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <input type="text" id="memberSearch" placeholder="Search by name…" style="max-width:280px;" />
+      <select id="memberFaceFilter" style="padding:9px 10px;border:1px solid var(--line);background:#fff;font-family:'Inter',sans-serif;font-size:14px;">
+        <option value="all">All members</option>
+        <option value="enrolled">Face enrolled</option>
+        <option value="not">No face yet</option>
+      </select>
+    </div>
+    <div class="bulk-actions" style="margin-bottom:16px;">
+      <button class="ghost" id="exportMembersBtn">Export Members CSV</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th class="sortable" data-sort="name">Name<span class="sort-arrow"></span></th>
+          <th>Contact</th>
+          <th class="sortable" data-sort="ageGroup">Age Group<span class="sort-arrow"></span></th>
+          <th class="sortable" data-sort="regular">Regular<span class="sort-arrow"></span></th>
+          <th>Invited By</th>
+          <th>Enrolled</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="membersTbody"></tbody>
+    </table>
+    <div class="empty-note" id="membersEmpty" style="display:none;">No members enrolled yet. Add people from the Enroll tab.</div>
+    <div class="members-pagination" id="membersPagination" style="display:none;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--ink-light);">
+      <span id="membersPageInfo"></span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="ghost" id="membersPrevBtn" style="padding:6px 14px;font-size:13px;">&laquo; Back</button>
+        <button type="button" class="ghost" id="membersNextBtn" style="padding:6px 14px;font-size:13px;">Next &raquo;</button>
+      </div>
+    </div>
+    <div class="members-summary" id="membersSummary"></div>
+    </div>
+  </section>
+
+  <!-- EDIT MEMBER MODAL -->
+  <div class="modal-backdrop" id="editMemberModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editMemberTitle">
+      <h3 id="editMemberTitle">Edit Member</h3>
+      <div class="modal-photo">
+        <img id="editMemberPhoto" src="" alt="Member photo">
+        <div class="field-note" id="editFaceStatus">Update the member details below.</div>
+      </div>
+
+      <div class="edit-face-box">
+        <div class="edit-face-head">Face enrollment</div>
+        <div class="edit-face-row" id="editFaceButtons">
+          <button type="button" class="ghost" id="editUseCameraBtn">Use camera</button>
+          <button type="button" class="ghost" id="editUploadPhotoBtn">Upload photo</button>
+          <button type="button" class="del-btn" id="editRemoveFaceBtn" style="display:none;">Remove face</button>
+        </div>
+        <input type="file" id="editPhotoInput" accept="image/*" style="display:none;">
+
+        <div id="editCamWrap" style="display:none;">
+          <div class="cam-frame" style="aspect-ratio:1/1;max-width:260px;margin:12px auto 0;">
+            <video id="editVideo" autoplay muted playsinline></video>
+          </div>
+          <div class="edit-face-row" style="justify-content:center;margin-top:10px;">
+            <button type="button" class="primary" id="editCaptureBtn">Capture face</button>
+            <button type="button" class="ghost" id="editCancelCamBtn">Cancel camera</button>
+          </div>
+        </div>
+
+        <div id="editFaceMsg"></div>
+      </div>
+      <div class="modal-grid">
+        <div class="field full"><label for="editNameInput">Full Name</label><input id="editNameInput" type="text"></div>
+        <div class="field"><label for="editContactInput">Contact Number</label><input id="editContactInput" type="tel"></div>
+        <div class="field"><label for="editAgeGroupInput">Age Group</label>
+          <select id="editAgeGroupInput"><option value="Kids">Kids</option><option value="Youth">Youth</option><option value="Yamo">Yamo</option><option value="Men">Men</option><option value="Ladies">Ladies</option></select>
+        </div>
+        <div class="field full"><label for="editAddressInput">Address</label><input id="editAddressInput" type="text"></div>
+        <div class="field"><label for="editInvitedByInput">Invited By</label><input id="editInvitedByInput" type="text"></div>
+        <div class="field"><label for="editRegularInput">Regular</label>
+          <select id="editRegularInput"><option value="Yes">Yes</option><option value="No">No</option></select>
+        </div>
+      </div>
+      <div id="editMemberMsg"></div>
+      <div class="modal-actions">
+        <button class="ghost" type="button" id="cancelEditMemberBtn">Cancel</button>
+        <button class="primary" type="button" id="saveEditMemberBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- SETTINGS -->
+  <section class="panel" id="panel-settings">
+    <h2 class="section-title">Settings</h2>
+    <h3 class="set-cat">Account</h3>
+    <div class="x-card" id="accountRow">
+      <p>Signed in as <b id="accountEmail"></b></p>
+      <div class="set-form">
+        <label>New password<input type="password" id="setPw1" autocomplete="new-password" placeholder="At least 8 characters"></label>
+        <label>Confirm new password<input type="password" id="setPw2" autocomplete="new-password"></label>
+        <button class="primary" id="changePasswordBtn" type="button">Change password</button>
+        <p id="setPwMsg" aria-live="polite"></p>
+      </div>
+      <button class="ghost set-signout" type="button" onclick="document.getElementById('signOutBtn').click()">Sign out</button>
+    </div>
+    <h3 class="set-cat">Follow-up</h3>
+    <div class="fu-settings">
+      <div class="fu-settings-head">
+        <div>
+          <h3 class="fu-settings-title">Automatic Follow-up</h3>
+          <p class="fu-settings-note">Automatically add a Sunday Absence follow-up for regular members who did not attend any Sunday service. Changes are saved to Supabase and apply on all devices.</p>
+        </div>
+        <label class="fu-toggle" title="Turn automatic follow-up on or off">
+          <input type="checkbox" id="fuAutoEnabled">
+          <span></span>
+        </label>
+      </div>
+      <div id="fuAutoGroupsWrap">
+        <div style="font-size:12.5px;font-weight:600;color:var(--ink);margin:12px 0 5px;">Groups included in automatic follow-up</div>
+        <div class="fu-group-grid" id="fuAutoGroups"></div>
+      </div>
+    </div>
+    <div class="msg" style="margin-top:12px;">Use <strong>Run / Refresh</strong> in the Follow-up tab to check Supabase and generate any new automatic Sunday absence records.</div>
+  </section>
+
+  <section class="panel" id="panel-reports">
+    <h2 class="section-title">Reports</h2>
+
+    <div class="report-section">
+      <h3 class="subsection-title">Attendance Report</h3>
+      <div class="reports-top">
+        <div class="field" style="margin:0;">
+          <label for="reportDate">Date</label>
+          <input type="date" id="reportDate" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="ghost" id="exportCsvBtn">Export Attendance CSV</button>
+          <button class="ghost" id="resetDateBtn">Reset Selected Date</button>
+        </div>
+      </div>
+      <div class="stat-line" id="reportStat"></div>
+      <div style="overflow:auto;">
+        <table>
+          <thead><tr><th></th><th>Name</th><th>Contact</th><th>Address</th><th>Invited By</th><th>Age Group</th><th>Regular</th><th>Service</th><th>Time</th><th>Action</th></tr></thead>
+          <tbody id="reportTbody"></tbody>
+        </table>
+      </div>
+      <div class="empty-note" id="reportEmpty" style="display:none;"></div>
+    </div>
+
+    <div class="report-section fu-report">
+      <div class="fu-report-head">
+        <div>
+          <h3 class="subsection-title" style="margin:0 0 3px;">Follow-up Report</h3>
+          <div id="fuReportLabel" style="font-size:12.5px;color:var(--ink-light);"></div>
+        </div>
+        <div class="fu-report-periods">
+          <button type="button" class="ghost" id="fuReportWeekBtn">Weekly</button>
+          <button type="button" class="ghost" id="fuReportMonthBtn">Monthly</button>
+          <button type="button" class="ghost" id="fuReportYearBtn">Yearly</button>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="fuReportDate">Report date</label>
+          <input type="date" id="fuReportDate">
+        </div>
+        <button type="button" class="ghost" id="exportFollowupReportBtn">Export Follow-up CSV</button>
+      </div>
+      <div class="fu-report-summary" id="fuReportSummary"></div>
+      <div class="fu-report-table">
+        <table>
+          <thead><tr><th>Date</th><th>Name</th><th>Group</th><th>How</th><th>Reply</th><th>Prayer request</th><th>Next follow-up</th></tr></thead>
+          <tbody id="fuReportTbody"></tbody>
+        </table>
+      </div>
+      <div class="fu-pagination" id="fuReportPagination" style="display:none;">
+        <span id="fuReportPageInfo"></span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="ghost" id="fuReportPrevBtn">&laquo; Back</button>
+          <button type="button" class="ghost" id="fuReportNextBtn">Next &raquo;</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="browserNotice" class="msg" style="margin-bottom:12px;display:none;"></div>
+
+<div class="footnote">
+    Enrolled faces, names and attendance records are stored for this app and are visible to anyone who opens it. Please check your local rules on biometric data before using this for your congregation.
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/features.js"></script>
+<script src="js/newcomers.js"></script>
+<script src="js/clear-followup.js"></script>
+<script src="js/remove-checkin.js"></script>
+<script src="js/camera-toggle.js"></script>
+</body>
+</html>
