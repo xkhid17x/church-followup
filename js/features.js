@@ -1,4 +1,4 @@
-/* Manual check-in, targeted follow-up and insights */
+/* Manual check-in, insights */
 (function(){
 const $=id=>document.getElementById(id), esc=s=>escapeHtml(String(s??''));
 const age=m=>m.ageGroup||m.group||'Unassigned';
@@ -29,29 +29,6 @@ async function history(limit){
   return Promise.all(d.map(async k=>({date:k,rows:await loadAttendance(k)})));
 }
 function missed(id,h){let n=0;for(let i=h.length-1;i>=0;i--){if(h[i].rows.some(r=>String(r.id)===String(id)))break;n++;}return n;}
-
-/* Targeted follow-up */
-const groups=['All','Kids','Youth','Yamo','Men','Ladies'];
-card('panel-followup','xTarget','Targeted follow-up','<div class="x-row"><label>Group<select id="xGroup">'+groups.map(g=>'<option>'+g+'</option>').join('')+'</select></label><label>Missed Sundays<select id="xMiss"><option value="1">1 or more</option><option value="2" selected>2 or more</option><option value="3">3 or more</option><option value="4">4 or more</option><option value="0">Any</option></select></label><label>Show<select id="xWho"><option value="regular">Regulars</option><option value="all">Everyone</option><option value="due">Follow-up due</option></select></label></div><div id="xList" class="x-list"></div><div class="x-row"><label>Assigned to<input id="xBy"></label><label>Method<select id="xHow"><option>Text</option><option>Call</option><option>Visit</option><option>Chat</option></select></label><label>Next follow-up<input type="date" id="xNext"></label></div><div class="x-row"><button class="primary" id="xLog">Log for selected</button><button class="ghost" id="xCopy">Copy numbers</button></div>',true);
-let drawNo=0;
-async function drawTargets(){
-  const n=++drawNo, h=await history(12); if(n!==drawNo) return;
-  const g=$('xGroup').value, min=+$('xMiss').value, who=$('xWho').value;
-  const rows=state.members.map(m=>({m,x:missed(m.id,h)})).filter(({m,x})=>(g==='All'||age(m)===g)&&x>=min&&(who!=='regular'||String(m.regular||'Yes').toLowerCase()==='yes')&&(who!=='due'||(fuNextDue(m.id)&&fuNextDue(m.id)<=todayISO()))).sort((a,b)=>b.x-a.x);
-  $('xList').innerHTML=rows.map(({m,x})=>'<label><input type="checkbox" value="'+esc(m.id)+'"> <b>'+esc(m.name)+'</b> · '+esc(age(m))+' · missed '+x+' · '+esc(m.contact||'no number')+'</label>').join('')||'No one matches.';
-}
-['xGroup','xMiss','xWho'].forEach(i=>$(i).addEventListener('change',drawTargets));
-const picked=()=>[...document.querySelectorAll('#xList input:checked')].map(c=>state.members.find(m=>String(m.id)===c.value)).filter(Boolean);
-$('xCopy').addEventListener('click',()=>{const t=picked().map(m=>m.contact).filter(Boolean).join(', '); if(t) navigator.clipboard.writeText(t).then(()=>alert('Numbers copied.')); else alert('Select members who have numbers.');});
-$('xLog').addEventListener('click',async()=>{
-  const sel=picked(); if(!sel.length){alert('Select at least one member.');return;}
-  await loadFollowup();
-  sel.forEach((m,i)=>{const r=state.contacts[m.id]||{lastAttended:null,entries:[]};
-    r.entries=[...(r.entries||[]),{id:'t'+Date.now()+'-'+i,date:todayISO(),method:$('xHow').value,by:$('xBy').value.trim(),replied:false,reply:'',prayer:'',next:$('xNext').value||null}];
-    state.contacts[m.id]=r;});
-  if(!await saveFollowup()){alert('Could not save.');return;}
-  renderFollowup(); drawTargets(); alert('Logged for '+sel.length+'.');
-});
 
 /* Insights report */
 card('panel-reports','xRep','Insights','<div class="x-row"><label>Period<select id="xWeeks"><option value="4">Last 4 Sundays</option><option value="12" selected>Last 12 Sundays</option><option value="52">Last 52 Sundays</option></select></label><button class="ghost" id="xCsv">Export CSV</button></div><div id="xOut"></div>',true);
@@ -92,5 +69,5 @@ async function drawDash(){
     +card(done,'Follow-ups made','This month','followup');
 }
 $('dashCards').addEventListener('click',e=>{const c=e.target.closest('[data-go]'); if(c) document.querySelector('nav.tabs button[data-tab="'+c.dataset.go+'"]').click();});
-document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab; if(t==='dashboard')drawDash(); if(t==='followup')drawTargets(); if(t==='reports')drawReport();}));
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab; if(t==='dashboard')drawDash(); if(t==='reports')drawReport();}));
 })();

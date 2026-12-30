@@ -753,6 +753,7 @@ async function scanFrame(){
     if(!member) continue;
     const already = state.attendanceToday.some(r=>r.id===member.id && r.service===service);
     if(already) continue;
+    if(state.removedCheckins?.has(state.todayKey+'|'+member.id+'|'+service)) continue;
     const record = {
       id: member.id, name: member.name, group: member.ageGroup || member.group || '',
       contact: member.contact || '', address: member.address || '', invitedBy: member.invitedBy || '',
@@ -788,7 +789,7 @@ function renderTodayList(){
   list.innerHTML = sorted.map(r=>{
     const m = state.members.find(mm=>mm.id===r.id);
     const thumb = m ? m.thumbnail : '';
-    return `<li>${thumb?`<img src="${thumb}"/>`:''}<span class="name">${escapeHtml(r.name)}<small class="tag">${escapeHtml(r.ageGroup||r.group||'')}</small></span><span class="time">${escapeHtml(r.service||'')} · ${fmtTime(r.time)}</span></li>`;
+    return `<li>${thumb?`<img src="${thumb}"/>`:''}<span class="name">${escapeHtml(r.name)}<small class="tag">${escapeHtml(r.ageGroup||r.group||'')}</small></span><span class="time">${escapeHtml(r.service||'')} · ${fmtTime(r.time)}</span><button type="button" class="ghost" data-remove-id="${escapeHtml(String(r.id))}" data-remove-service="${escapeHtml(r.service||'')}" aria-label="Remove check-in for ${escapeHtml(r.name)}">Remove</button></li>`;
   }).join('');
 }
 
