@@ -172,7 +172,7 @@ function rebuildMatcher(){
     state.faceMatcher = null;
     return;
   }
-  const validMembers = state.members.filter(m => Array.isArray(m.descriptor) && m.descriptor.length === 128);
+  const validMembers = state.members.filter(m => Array.isArray(m.descriptor) && m.descriptor.length === 128 && m.faceConsent === true);
   document.getElementById('memberCountText').textContent = validMembers.length + ' of ' + state.members.length + ' enrolled';
   if(validMembers.length===0){
     state.faceMatcher = null;
