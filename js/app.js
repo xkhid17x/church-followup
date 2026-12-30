@@ -172,7 +172,7 @@ function rebuildMatcher(){
     state.faceMatcher = null;
     return;
   }
-  const validMembers = state.members.filter(m => Array.isArray(m.descriptor) && m.descriptor.length === 128 && m.faceConsent === true);
+  const validMembers = state.members.filter(m => Array.isArray(m.descriptor) && m.descriptor.length === 128);
   document.getElementById('memberCountText').textContent = validMembers.length + ' of ' + state.members.length + ' enrolled';
   if(validMembers.length===0){
     state.faceMatcher = null;
@@ -562,6 +562,10 @@ async function autoLogSundayAbsences(){
   if(day === 0) sunday.setDate(sunday.getDate() - 0);
   else sunday.setDate(sunday.getDate() - day);
   const sundayKey = dateKey(sunday);
+  try{
+    const cleared = await storageApi.get('followupClearedSunday');
+    if(cleared && sundayKey <= JSON.parse(cleared.value)) return;
+  }catch(e){ return; }
   const attendance = await loadAttendance(sundayKey);
   const present = new Set((attendance || []).map(r=>String(r.id)));
   let changed = false;
@@ -622,7 +626,11 @@ async function saveAttendance(dKey, records){
 // ---------- Check-in scanning ----------
 function startScanLoop(){
   stopScanLoop();
-  state.scanTimer = setInterval(scanFrame, 1200);
+  state.scanTimer = setInterval(async ()=>{
+    if(state.scanBusy) return;
+    state.scanBusy = true;
+    try{ await scanFrame(); } finally{ state.scanBusy = false; }
+  }, 700);
 }
 function stopScanLoop(){
   if(state.scanTimer){ clearInterval(state.scanTimer); state.scanTimer=null; }
@@ -693,7 +701,11 @@ function drawCheckinOverlay(items){
 }
 
 async function scanFrame(){
-  if(!state.modelsLoaded || !state.faceMatcher){ clearCheckinOverlay(); return; }
+  if(!state.modelsLoaded || !state.faceMatcher){
+    clearCheckinOverlay();
+    if(state.modelsLoaded) document.getElementById('checkinStatusText').textContent = 'No faces ready to scan. In Members, enroll a face first.';
+    return;
+  }
   const video = document.getElementById('checkinVideo');
   if(!video.videoWidth) return;
   const today = dateKey(new Date());
@@ -705,7 +717,11 @@ async function scanFrame(){
   let detections;
   try{
     detections = await faceapi.detectAllFaces(video, CHECKIN_DETECT_OPTS()).withFaceLandmarks().withFaceDescriptors();
-  }catch(e){ return; }
+  }catch(e){
+    console.error('Face scan failed:', e);
+    document.getElementById('checkinStatusText').textContent = 'Scan error: ' + (e.message || 'unknown');
+    return;
+  }
 
   // Live feedback: how many faces the camera currently sees, regardless of
   // whether they match an enrolled member. Handy while positioning the

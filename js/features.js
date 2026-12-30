@@ -1,4 +1,4 @@
-/* Face consent, manual check-in, targeted follow-up and insights */
+/* Manual check-in, targeted follow-up and insights */
 (function(){
 const $=id=>document.getElementById(id), esc=s=>escapeHtml(String(s??''));
 const age=m=>m.ageGroup||m.group||'Unassigned';
@@ -7,9 +7,7 @@ function card(panel,id,title,body,first){
   d.innerHTML='<h3>'+title+'</h3>'+body; const p=$(panel);
   if(p) first?p.prepend(d):p.append(d); return d;
 }
-const note='Face check-in is optional. Tell members a camera is used, and get their agreement first (a parent’s for children).';
 card('panel-checkin','xManual','Manual check-in','<div class="x-row"><input id="xName" list="xNames" placeholder="Member name" aria-label="Member name"><datalist id="xNames"></datalist><button class="primary" id="xIn">Check in</button></div><p id="xMsg" aria-live="polite"></p><p class="x-note">📷 This camera records attendance for members who agreed. Ask us to check you in by name instead.</p>');
-['panel-enroll','panel-bulk'].forEach(p=>card(p,p+'-note','Before adding a face','<p>'+note+'</p>',true));
 
 $('xName').addEventListener('focus',()=>{$('xNames').innerHTML=state.members.map(m=>'<option value="'+esc(m.name)+'">').join('');});
 $('xIn').addEventListener('click',async()=>{
@@ -21,18 +19,6 @@ $('xIn').addEventListener('click',async()=>{
   state.attendanceToday=list; await saveAttendance(state.todayKey,list);
   await markFollowupAttendance(m.id,state.todayKey,true); renderTodayList();
   $('xName').value=''; $('xMsg').textContent=m.name+' checked in.';
-});
-
-/* Consent: only members who agreed are matched by the camera */
-$('panel-settings').insertAdjacentHTML('beforeend','<h3 class="set-cat">Privacy</h3>');
-card('panel-settings','xConsent','Face check-in consent','<p>'+note+'</p><div id="xConsentList" class="x-list"></div>');
-function drawConsent(){
-  $('xConsentList').innerHTML=state.members.filter(m=>m.descriptor).map(m=>'<label><input type="checkbox" data-id="'+esc(m.id)+'"'+(m.faceConsent?' checked':'')+'> '+esc(m.name)+'</label>').join('')||'No enrolled faces.';
-}
-$('xConsentList').addEventListener('change',async e=>{
-  const m=state.members.find(x=>String(x.id)===e.target.dataset.id); if(!m) return;
-  m.faceConsent=e.target.checked; m.faceConsentDate=e.target.checked?todayISO():null;
-  if(!await saveMembers()) alert('Could not save consent.'); rebuildMatcher();
 });
 
 /* Attendance history: only Sundays that have records count */
@@ -106,5 +92,5 @@ async function drawDash(){
     +card(done,'Follow-ups made','This month','followup');
 }
 $('dashCards').addEventListener('click',e=>{const c=e.target.closest('[data-go]'); if(c) document.querySelector('nav.tabs button[data-tab="'+c.dataset.go+'"]').click();});
-document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab; if(t==='dashboard')drawDash(); if(t==='followup')drawTargets(); if(t==='reports')drawReport(); if(t==='settings')drawConsent();}));
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab; if(t==='dashboard')drawDash(); if(t==='followup')drawTargets(); if(t==='reports')drawReport();}));
 })();

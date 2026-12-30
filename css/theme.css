@@ -84,3 +84,4 @@ nav.tabs button[data-tab="settings"]{--i:url("data:image/svg+xml,%3Csvg xmlns='h
 .dash-card b{font-size:34px;color:var(--brand);font-variant-numeric:tabular-nums;}
 .dash-card small{font-size:12px;color:var(--ink-light);}
 nav.tabs button[data-tab="dashboard"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z'/%3E%3C/svg%3E");}
+.consent-check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:13px;margin:8px 0;}

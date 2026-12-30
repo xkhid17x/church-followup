@@ -134,6 +134,7 @@
     <div class="fu-head">
       <h2 class="section-title" style="margin:0;">Follow-up</h2>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="ghost" id="fuClearBtn" type="button">Clear list</button>
         <button class="ghost" id="fuRefreshBtn" type="button">↻ Run / Refresh</button>
         <button class="primary" id="fuNewBtn" type="button">+ New follow-up</button>
       </div>
@@ -210,13 +211,13 @@
           </select>
         </div>
         <div class="field">
-          <label>Regular</label>
+          <label>Regular attendee? (choose No for a newcomer)</label>
           <div class="radio-group">
             <label><input type="radio" name="regular" value="Yes" checked /> Yes</label>
             <label><input type="radio" name="regular" value="No" /> No</label>
           </div>
         </div>
-        <button class="primary" id="saveMemberBtn">Save Member</button>
+      <button class="primary" id="saveMemberBtn">Save Member</button>
         <div class="field-note" style="margin-top:8px;">A face is optional. You can register someone now and add their face later from Edit in the Directory.</div>
       </div>
     </div>
@@ -476,7 +477,7 @@
   <div id="browserNotice" class="msg" style="margin-bottom:12px;display:none;"></div>
 
 <div class="footnote">
-    Enrolled faces, names and attendance records are stored for this app and are visible to anyone who opens it. Please get members' consent before enrolling their photo, and check your local rules on biometric data before using this for your congregation.
+    Enrolled faces, names and attendance records are stored for this app and are visible to anyone who opens it. Please check your local rules on biometric data before using this for your congregation.
   </div>
 </div>
 
@@ -484,5 +485,7 @@
 <script src="js/app.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/features.js"></script>
+<script src="js/newcomers.js"></script>
+<script src="js/clear-followup.js"></script>
 </body>
 </html>
