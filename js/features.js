@@ -14,7 +14,8 @@ $('xIn').addEventListener('click',async()=>{
   const m=state.members.find(x=>x.name.toLowerCase()===$('xName').value.trim().toLowerCase());
   if(!m){$('xMsg').textContent='No member with that name.';return;}
   const service=$('checkinService').value, list=await loadAttendance(state.todayKey);
-  if(list.some(r=>String(r.id)===String(m.id)&&r.service===service)){$('xMsg').textContent=m.name+' is already checked in.';return;}
+  const earlier=earlierCheckin(list,m.id,service);
+  if(earlier){$('xMsg').textContent=m.name+' is already checked in at '+earlier.service+'.';return;}
   list.push({id:m.id,name:m.name,group:age(m),ageGroup:age(m),contact:m.contact||'',address:m.address||'',invitedBy:m.invitedBy||'',regular:m.regular||'Yes',service,dateAttended:state.todayKey,time:new Date().toISOString()});
   state.attendanceToday=list; await saveAttendance(state.todayKey,list);
   await markFollowupAttendance(m.id,state.todayKey,true); renderTodayList();

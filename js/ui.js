@@ -19,5 +19,10 @@
     pw.after(t);
   }
   const svc=$('checkinService');
-  if(svc){const h=new Date().getHours(); svc.value=h<10?'8:45 AM':h<15?'10:30 AM':'4:00 PM'; }
+  if(svc){
+    const now=new Date(), d=now.getDay(), h=now.getHours();
+    if(d===3) svc.value='YAMO Fellowship 7:30 PM';
+    else if(d===6) svc.value=h<15?'Ladies Fellowship 2:00 PM':'Youth Fellowship 4:00 PM';
+    else svc.value=h<10?'8:45 AM':h<15?'10:30 AM':'4:00 PM';
+  }
 })();

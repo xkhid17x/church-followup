@@ -604,6 +604,12 @@ async function autoLogSundayAbsences(manual){
   say(added ? added + ' absence follow-up(s) added for Sunday ' + sundayKey + '.' : 'No new absences to add for Sunday ' + sundayKey + '.');
 }
 
+const SUNDAY_SERVICES = ['8:45 AM','10:30 AM','4:00 PM'];
+// A person counts once: in the same service, or in only one of the Sunday services that day.
+function earlierCheckin(list, id, service){
+  return list.find(r=>String(r.id)===String(id) &&
+    (r.service===service || (SUNDAY_SERVICES.includes(service) && SUNDAY_SERVICES.includes(r.service))));
+}
 async function loadAttendance(dKey){
   try{
     const res = await storageApi.get('attendance:'+dKey);
@@ -757,7 +763,7 @@ async function scanFrame(){
   for(const item of overlayItems){
     const member = item.member;
     if(!member) continue;
-    const already = state.attendanceToday.some(r=>r.id===member.id && r.service===service);
+    const already = earlierCheckin(state.attendanceToday, member.id, service);
     if(already) continue;
     if(state.removedCheckins?.has(state.todayKey+'|'+member.id+'|'+service)) continue;
     const record = {
