@@ -5,7 +5,8 @@ Hosting: GitHub Pages. Database and login: Supabase. No build step.
 
 ## Files
 - `index.html`: page layout
-- `css/styles.css`: design
+- `css/styles.css`: base layout
+- `css/theme.css`: colors, navigation and components
 - `js/config.js`: Supabase URL and publishable key
 - `js/app.js`: app logic
 - `js/ui.js`: interface helpers
