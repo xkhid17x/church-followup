@@ -2420,15 +2420,12 @@ if(!supa){
   });
 
   document.getElementById('changePasswordBtn').addEventListener('click', async ()=>{
-    const p1 = prompt('Enter a new password (at least 8 characters):');
-    if(p1 === null) return;
-    if(p1.length < 8){ alert('Use at least 8 characters.'); return; }
-    const p2 = prompt('Re-enter the new password to confirm:');
-    if(p2 === null) return;
-    if(p1 !== p2){ alert('The two passwords do not match. Nothing was changed.'); return; }
-    const { error } = await supa.auth.updateUser({ password: p1 });
-    if(error) alert('Could not change password: ' + error.message);
-    else showToast('Password updated');
+    const f1=document.getElementById('setPw1'), f2=document.getElementById('setPw2'), msg=document.getElementById('setPwMsg');
+    if(f1.value.length < 8){ msg.textContent='Use at least 8 characters.'; return; }
+    if(f1.value !== f2.value){ msg.textContent='The two passwords do not match.'; return; }
+    const { error } = await supa.auth.updateUser({ password: f1.value });
+    if(error){ msg.textContent='Could not change password: ' + error.message; return; }
+    f1.value=f2.value=''; msg.textContent='Password updated.';
   });
 }
 

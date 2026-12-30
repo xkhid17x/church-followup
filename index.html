@@ -65,14 +65,12 @@
   <header class="top">
     <h1>LCCB Church</h1>
     <div class="date" id="headerDate"></div>
-    <div class="account-row" id="accountRow">
-      <span id="accountEmail"></span>
-      <button class="ghost" id="changePasswordBtn" type="button">Change password</button>
-      <button class="ghost" id="signOutBtn" type="button">Sign out</button>
-    </div>
+    
   </header>
 
+  <button class="ghost side-signout" id="signOutBtn" type="button">Sign out</button>
   <nav class="tabs">
+    <button data-tab="dashboard">Dashboard</button>
     <button data-tab="checkin" class="active">Check-In</button>
     <button data-tab="followup">Follow-up<span class="tabcount" id="followupTabCount"></span></button>
     <button data-tab="members">Members</button>
@@ -81,6 +79,12 @@
   </nav>
 
   <!-- CHECK-IN -->
+  <section class="panel" id="panel-dashboard">
+    <h2 class="section-title">Dashboard</h2>
+    <p class="x-note" id="dashNote" aria-live="polite"></p>
+    <div class="dash-grid" id="dashCards"></div>
+  </section>
+
   <section class="panel active" id="panel-checkin">
     <div class="service-row">
       <span class="service-label">Service:</span>
@@ -379,6 +383,18 @@
   <!-- SETTINGS -->
   <section class="panel" id="panel-settings">
     <h2 class="section-title">Settings</h2>
+    <h3 class="set-cat">Account</h3>
+    <div class="x-card" id="accountRow">
+      <p>Signed in as <b id="accountEmail"></b></p>
+      <div class="set-form">
+        <label>New password<input type="password" id="setPw1" autocomplete="new-password" placeholder="At least 8 characters"></label>
+        <label>Confirm new password<input type="password" id="setPw2" autocomplete="new-password"></label>
+        <button class="primary" id="changePasswordBtn" type="button">Change password</button>
+        <p id="setPwMsg" aria-live="polite"></p>
+      </div>
+      <button class="ghost set-signout" type="button" onclick="document.getElementById('signOutBtn').click()">Sign out</button>
+    </div>
+    <h3 class="set-cat">Follow-up</h3>
     <div class="fu-settings">
       <div class="fu-settings-head">
         <div>

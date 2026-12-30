@@ -24,6 +24,7 @@ $('xIn').addEventListener('click',async()=>{
 });
 
 /* Consent: only members who agreed are matched by the camera */
+$('panel-settings').insertAdjacentHTML('beforeend','<h3 class="set-cat">Privacy</h3>');
 card('panel-settings','xConsent','Face check-in consent','<p>'+note+'</p><div id="xConsentList" class="x-list"></div>');
 function drawConsent(){
   $('xConsentList').innerHTML=state.members.filter(m=>m.descriptor).map(m=>'<label><input type="checkbox" data-id="'+esc(m.id)+'"'+(m.faceConsent?' checked':'')+'> '+esc(m.name)+'</label>').join('')||'No enrolled faces.';
@@ -85,5 +86,25 @@ async function drawReport(){
 }
 $('xWeeks').addEventListener('change',drawReport);
 $('xCsv').addEventListener('click',()=>downloadText('insights-'+todayISO()+'.csv',csv.map(r=>r.map(csvCell).join(',')).join('\n')));
-document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab; if(t==='followup')drawTargets(); if(t==='reports')drawReport(); if(t==='settings')drawConsent();}));
+/* Dashboard: executive summary */
+async function drawDash(){
+  const h=await history(8), last=h[h.length-1];
+  const n=w=>w?new Set(w.rows.map(r=>String(r.id))).size:0;
+  const total=state.members.length, recent=h.slice(-4);
+  const avg=recent.length?Math.round(recent.reduce((s,w)=>s+n(w),0)/recent.length):0;
+  const present=n(last), change=h.length>1?present-n(h[h.length-2]):null;
+  const need=h.length>1?state.members.filter(m=>missed(m.id,h)>=2).length:'–';
+  const month=todayISO().slice(0,7);
+  const done=state.members.flatMap(m=>fuContacts(m.id)).filter(e=>!e.automatic&&e.date.startsWith(month)).length;
+  const card=(v,title,sub,tab)=>'<button type="button" class="dash-card" data-go="'+tab+'"><span>'+title+'</span><b>'+v+'</b><small>'+sub+'</small></button>';
+  $('dashNote').textContent=last?'Latest Sunday on record: '+last.date:'No Sunday attendance recorded yet.';
+  $('dashCards').innerHTML=card(total,'Total members','In the directory','members')
+    +card(present,'Present last Sunday',change===null?'':(change>=0?'▲ ':'▼ ')+Math.abs(change)+' vs the Sunday before','reports')
+    +card(total?Math.round(present/total*100)+'%':'–','Attendance rate','Of all members','reports')
+    +card(avg,'Average attendance','Last '+recent.length+' Sundays','reports')
+    +card(need,'Need follow-up','Missed 2+ Sundays in a row','followup')
+    +card(done,'Follow-ups made','This month','followup');
+}
+$('dashCards').addEventListener('click',e=>{const c=e.target.closest('[data-go]'); if(c) document.querySelector('nav.tabs button[data-tab="'+c.dataset.go+'"]').click();});
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab; if(t==='dashboard')drawDash(); if(t==='followup')drawTargets(); if(t==='reports')drawReport(); if(t==='settings')drawConsent();}));
 })();
