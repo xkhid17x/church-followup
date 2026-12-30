@@ -395,7 +395,7 @@
     <h2 class="section-title">Settings</h2>
     <h3 class="set-cat">Account</h3>
     <div class="x-card" id="accountRow">
-      <p>Signed in as <b id="accountEmail"></b></p>
+      <p>Signed in as <b id="accountEmail"></b><br><span id="roleText"></span></p>
       <div class="set-form">
         <label>New password<input type="password" id="setPw1" autocomplete="new-password" placeholder="At least 8 characters"></label>
         <label>Confirm new password<input type="password" id="setPw2" autocomplete="new-password"></label>
@@ -486,12 +486,13 @@
   <div id="browserNotice" class="msg" style="margin-bottom:12px;display:none;"></div>
 
 <div class="footnote">
-    Enrolled faces, names and attendance records are stored for this app and are visible to anyone who opens it. Please check your local rules on biometric data before using this for your congregation.
+    Enrolled faces, names and attendance records are stored for this app and are visible only to signed-in users allowed to see them. Please check your local rules on biometric data before using this for your congregation.
   </div>
 </div>
 
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
+<script src="js/access.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/features.js"></script>
 <script src="js/newcomers.js"></script>
